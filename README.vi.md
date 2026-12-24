@@ -1,3 +1,5 @@
+<img src="docs/img/logo.svg" width="96" alt="PhoneNVR logo">
+
 # PhoneNVR
 
 **Biến điện thoại Android cũ, kể cả máy hỏng màn hình, thành đầu ghi cho mọi camera trong nhà.**
