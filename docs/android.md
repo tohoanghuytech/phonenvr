@@ -12,7 +12,7 @@ In Termux:
 
 ```sh
 pkg install git tsu curl tar
-git clone <URL of this repository> phonenvr
+git clone https://github.com/tohoanghuytech/phonenvr.git phonenvr
 tsu
 sh phonenvr/android/1-install-ubuntu.sh
 ```
@@ -23,7 +23,7 @@ This puts Ubuntu 24.04 in `/data/local/ubuntu`. Android keeps working as before.
 
 ```sh
 sh /data/local/phonenvr/ubuntu.sh          # now you are in Ubuntu
-git clone <URL of this repository> phonenvr
+git clone https://github.com/tohoanghuytech/phonenvr.git phonenvr
 bash phonenvr/install.sh
 ```
 

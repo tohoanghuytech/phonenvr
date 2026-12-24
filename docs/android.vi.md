@@ -12,7 +12,7 @@ Trong Termux:
 
 ```sh
 pkg install git tsu curl tar
-git clone <địa chỉ repo này> phonenvr
+git clone https://github.com/tohoanghuytech/phonenvr.git phonenvr
 tsu
 sh phonenvr/android/1-install-ubuntu.sh
 ```
@@ -23,7 +23,7 @@ Ubuntu 24.04 được cài vào `/data/local/ubuntu`. Android vẫn dùng bình 
 
 ```sh
 sh /data/local/phonenvr/ubuntu.sh          # từ đây là đang ở trong Ubuntu
-git clone <địa chỉ repo này> phonenvr
+git clone https://github.com/tohoanghuytech/phonenvr.git phonenvr
 bash phonenvr/install.sh
 ```
 

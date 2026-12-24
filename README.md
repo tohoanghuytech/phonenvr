@@ -50,7 +50,7 @@ Follow the [Android guide](docs/android.md). In short: install Ubuntu next to An
 ### On a Raspberry Pi or PC
 
 ```bash
-git clone <URL of this repository> phonenvr
+git clone https://github.com/tohoanghuytech/phonenvr.git phonenvr
 cd phonenvr
 sudo bash install.sh
 ```

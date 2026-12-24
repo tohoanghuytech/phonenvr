@@ -52,5 +52,5 @@ apt-get install -y --no-install-recommends ca-certificates curl git
 echo
 echo "Step 1 done. Next, install PhoneNVR inside Ubuntu:"
 echo "  sh $D/ubuntu.sh"
-echo "  git clone <this repository> phonenvr && bash phonenvr/install.sh"
+echo "  git clone https://github.com/tohoanghuytech/phonenvr.git phonenvr && bash phonenvr/install.sh"
 echo "then leave Ubuntu (exit) and run:  sh $D/2-autostart.sh"

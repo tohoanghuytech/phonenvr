@@ -50,7 +50,7 @@ Làm theo [hướng dẫn cho Android](docs/android.vi.md). Tóm tắt: cài Ubu
 ### Trên Raspberry Pi hoặc máy tính
 
 ```bash
-git clone <địa chỉ repo này> phonenvr
+git clone https://github.com/tohoanghuytech/phonenvr.git phonenvr
 cd phonenvr
 sudo bash install.sh
 ```
