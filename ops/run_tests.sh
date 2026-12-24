@@ -12,7 +12,13 @@ fail=0
 report() { # name, exit code, output
   local p f; p=$(grep -c '^PASS' <<<"$3"); f=$(grep -c '^FAIL' <<<"$3")
   echo "$1: $p PASS, $f FAIL (exit $2)"
-  if [ "$f" -gt 0 ] || [ "$p" -eq 0 ] || [ "$2" -ne 0 ]; then fail=1; grep -E '^FAIL|^Traceback|^[A-Za-z.]*Error|waiting for locator' <<<"$3" | head -8; fi
+  if [ "$f" -gt 0 ] || [ "$p" -eq 0 ] || [ "$2" -ne 0 ]; then
+    fail=1
+    local why; why=$(grep -E '^FAIL|^Traceback|^[A-Za-z.]*Error|waiting for locator' <<<"$3" | head -8)
+    echo "${why:=$(tail -n 5 <<<"$3")}"
+    # on GitHub: show the reason on the pull request
+    if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::error title=$1 ($p PASS, $f FAIL, exit $2)::$(sed 's/%/%25/g' <<<"$why" | awk '{printf "%s%%0A", $0}')"; fi
+  fi
 }
 
 if [ "$WHAT" = all ] || [ "$WHAT" = py ]; then
