@@ -1,0 +1,58 @@
+// App Android TV native: xem trực tiếp camera PhoneNVR qua RTSP (ExoPlayer), đăng nhập bằng tài khoản web.
+// Build trên GitHub Actions (.github/workflows/android-tv.yml). Khoá ký lấy từ biến môi trường,
+// KHÔNG để khoá trong repo.
+plugins {
+    id 'com.android.application' version '8.5.2'
+}
+
+def runNo = (System.getenv("GITHUB_RUN_NUMBER") ?: "1") as int
+def ksFile = System.getenv("TV_KEYSTORE")
+
+android {
+    namespace 'io.github.phonenvr.tv'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'io.github.phonenvr.tv'
+        minSdk 21
+        targetSdk 34
+        versionCode runNo
+        versionName "2.0.${runNo}"
+    }
+
+    signingConfigs {
+        release {
+            if (ksFile) {
+                storeFile file(ksFile)
+                storeType 'pkcs12'
+                storePassword System.getenv("TV_KEYSTORE_PASS")
+                keyAlias System.getenv("TV_KEY_ALIAS") ?: 'phonenvr'
+                keyPassword System.getenv("TV_KEYSTORE_PASS")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig ksFile ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+
+dependencies {
+    implementation 'androidx.annotation:annotation:1.8.2'
+    implementation 'androidx.annotation:annotation-experimental:1.4.1'
+    implementation 'androidx.media3:media3-exoplayer:1.4.1'
+    implementation 'androidx.media3:media3-exoplayer-rtsp:1.4.1'
+}

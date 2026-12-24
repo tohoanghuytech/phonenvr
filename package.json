@@ -1,0 +1,8 @@
+{
+  "name": "phonenvr-tests",
+  "private": true,
+  "description": "Công cụ test giao diện PhoneNVR (Playwright)",
+  "devDependencies": {
+    "playwright": "^1.66.0"
+  }
+}

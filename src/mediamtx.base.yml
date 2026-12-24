@@ -1,0 +1,53 @@
+# PhoneNVR - phần cấu hình chung của MediaMTX. cctv.py ghép thêm "paths:" (có mật khẩu camera) để tạo mediamtx.yml.
+logLevel: info
+logDestinations: [file]
+logFile: /var/log/mediamtx/mediamtx.log
+
+# Quyền: MediaMTX hỏi cctv.py (mtx_auth) mỗi lượt đọc. Từ PhoneNVR (127.0.0.1) như trước; máy khác (app TV) chỉ đọc RTSP
+# bằng phiên đăng nhập web làm mật khẩu. API/metrics chỉ nghe ở 127.0.0.1 nên không cần hỏi.
+authMethod: http
+authHTTPAddress: http://127.0.0.1:8090/api/mtxauth
+authHTTPExclude:
+  - action: api
+  - action: metrics
+  - action: pprof
+rtspAuthMethods: [basic]
+
+api: true
+apiAddress: 127.0.0.1:9997
+playback: true
+playbackAddress: :9996
+
+rtsp: true
+rtspTransports: [tcp, udp]
+rtspAddress: :8554
+rtpAddress: :8000
+rtcpAddress: :8001
+rtmp: false
+srt: false
+moq: false
+hls: true
+hlsAddress: :8888
+# Đoạn 2s = khoảng khung khoá (ENC_GOP_S): HLS (Edge/Chrome xem H.265, TV) mở sau ~2-4s thay vì ~10s (đo 22/12).
+# 16/12 từng đặt 8s vì camera xa qua UDP khung khoá 4-12s làm độ dài đoạn đổi liên tục -> hls.js lỗi, chớp đen.
+# Nay web tự chuyển camera đó sang HLS thường sau 3 lỗi (hlsst_<id>, 24 giờ). Nếu nhóm camera xa lại chớp đen: đặt lại 8s.
+hlsPartDuration: 1s
+hlsSegmentDuration: 2s
+webrtc: true
+webrtcAddress: :8889
+webrtcLocalUDPAddress: :8189
+# cctv.py tự điền IPv4 LAN + Tailscale của máy vào dòng dưới mỗi khi sinh mediamtx.yml
+webrtcAdditionalHosts: []
+
+pathDefaults:
+  # nguồn bật theo nhu cầu (camera chỉ xem, luồng phụ): giữ 2 phút sau người xem cuối -> cuộn/chuyển tab không phải nối lại
+  # camera ở xa từ đầu; cho camera xa 20s để kết nối
+  sourceOnDemandStartTimeout: 20s
+  sourceOnDemandCloseAfter: 2m
+  record: true
+  recordPath: /srv/phonenvr/%path/%Y-%m-%d/%H-%M-%S-%f
+  recordFormat: fmp4
+  recordPartDuration: 1s
+  recordSegmentDuration: 15m
+  recordDeleteAfter: 0s
+

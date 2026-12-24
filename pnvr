@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# pnvr: control PhoneNVR. Uses systemd when available; otherwise (Android chroot, container) runs its own supervisor
+# that restarts a service when it dies.
+#   pnvr                                 status
+#   pnvr start|stop|restart [web|mtx]    both services when no name is given
+#   pnvr logs [web|mtx]                  follow a log (Ctrl+C to leave)
+#   pnvr code                            forgot the admin password: new activation code
+#   pnvr passwd                          set the admin password here
+set -u
+APP=/opt/phonenvr
+RUN=/run/phonenvr
+ENV_F=/etc/phonenvr.env
+
+[ "$(id -u)" = 0 ] || { echo "Run as root: sudo pnvr $*" >&2; exit 1; }
+sysd() { [ -d /run/systemd/system ] && [ -f /etc/systemd/system/phonenvr-web.service ]; }
+load_env() { [ -f $ENV_F ] || return 0; set -a; . $ENV_F; set +a; }
+alive() { local p; p=$(cat "$RUN/$1" 2>/dev/null) && [ -n "$p" ] && kill -0 "$p" 2>/dev/null; }
+is_running() { if sysd; then systemctl is-active -q "phonenvr-$1"; else alive "$1.pid"; fi; }
+forget() { : > "$RUN/$1.pid"; : > "$RUN/$1.sup"; }
+
+# Keeps one service running. Its own PID goes to <name>.sup, the PID of the service to <name>.pid.
+supervise() {
+  local name=$1 child=
+  echo $$ > "$RUN/$name.sup"
+  trap '[ -n "$child" ] && kill "$child" 2>/dev/null; wait "$child" 2>/dev/null; forget "$name"; exit 0' TERM INT
+  load_env
+  while true; do
+    if [ "$name" = web ]; then
+      cd $APP || exit 1
+      python3 $APP/cctv.py >/dev/null 2>>/var/log/phonenvr-web.err & child=$!
+    else
+      until [ -f $APP/mediamtx/mediamtx.yml ]; do sleep 1; done
+      cd $APP/mediamtx || exit 1
+      ./mediamtx mediamtx.yml >/dev/null 2>&1 & child=$!
+    fi
+    echo $child > "$RUN/$name.pid"
+    wait $child
+    sleep 5 & wait $!
+  done
+}
+
+start1() {
+  if sysd; then systemctl start "phonenvr-$1"; return; fi
+  mkdir -p $RUN
+  alive "$1.sup" || setsid -f "$0" _supervise "$1" </dev/null >/dev/null 2>&1
+}
+
+stop1() {
+  if sysd; then systemctl stop "phonenvr-$1"; return; fi
+  if alive "$1.sup"; then
+    kill "$(cat "$RUN/$1.sup")"
+    for _ in $(seq 40); do alive "$1.sup" || break; sleep 0.25; done
+  fi
+  if [ "$1" = web ]; then   # background detectors are separate sessions started by cctv.py
+    local p; for p in $(pgrep -f "^$APP/venv/bin/python $APP/(worker|livedet)\.py"); do kill "$p" 2>/dev/null; done
+  fi
+}
+
+names() { case "${1:-}" in "") echo "web mtx" ;; web|mtx) echo "$1" ;; *) echo "Unknown service: $1 (web, mtx)" >&2; return 1 ;; esac; }
+
+status() {
+  local s
+  for s in web mtx; do
+    if is_running $s; then echo "$s: running"; else echo "$s: STOPPED (see: pnvr logs $s)"; fi
+  done
+  if curl -fs -m 5 -o /dev/null http://127.0.0.1:8090/manifest.webmanifest; then echo "web page: answering on port 8090"
+  else echo "web page: NOT answering on port 8090"; fi
+  df -h /srv/phonenvr | awk 'NR==2 {print "storage: " $4 " free of " $2}'
+}
+
+case "${1:-status}" in
+  status) status ;;
+  start|stop|restart)
+    n=$(names "${2:-}") || exit 1
+    if [ "$1" != start ]; then for s in $n; do stop1 "$s"; done; fi
+    if [ "$1" != stop ]; then for s in $n; do start1 "$s"; done; sleep 3; status; fi ;;
+  logs)
+    case "${2:-web}" in web) f=/var/log/phonenvr.log ;; mtx) f=/var/log/mediamtx/mediamtx.log ;; *) names "$2"; exit 1 ;; esac
+    exec tail -n 40 -F $f ;;
+  code)
+    rm -f /opt/phonenvr/auth.json
+    echo "Activation code (24 h, one use): $(python3 $APP/cctv.py setup-code)"
+    echo "Open the web page, enter it and choose a new password. The old password no longer works." ;;
+  passwd) python3 $APP/cctv.py passwd && "$0" restart web ;;
+  _supervise) supervise "$2" ;;
+  *) sed -n '4,8p' "$0"; exit 1 ;;
+esac

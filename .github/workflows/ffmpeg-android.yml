@@ -1,0 +1,27 @@
+# Build ffmpeg tối giản cho Android arm64 (PhoneNVR là Android 13) có bộ giải mã phần cứng MediaCodec
+# (hevc_mediacodec / h264_mediacodec qua NDK, không cần Java). worker.py gọi nó để giải mã khung khoá
+# của bản ghi bằng chip giải mã video thay cho CPU. Chạy phía Android: chroot /proc/1/root <đường dẫn>.
+name: ffmpeg-android
+
+on:
+  push:
+    paths:
+      - "hw/ffmpeg-android.sh"
+      - ".github/workflows/ffmpeg-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: bash hw/ffmpeg-android.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-android-arm64
+          path: out/
+          retention-days: 30

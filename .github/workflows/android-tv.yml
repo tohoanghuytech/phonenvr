@@ -1,0 +1,64 @@
+# Build APK Android TV (android-tv/). Khoá ký nằm trong GitHub secrets, không nằm trong repo:
+#   TV_KEYSTORE_B64 (file .p12 mã base64), TV_KEYSTORE_PASS
+# Thiếu secret thì vẫn build, ký bằng khoá debug (không cài đè được bản đã ký khoá thật).
+name: android-tv
+
+on:
+  push:
+    paths:
+      - "android-tv/**"
+      - ".github/workflows/android-tv.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - dir: android-tv
+            name: phonenvr-tv
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Khoá ký
+        env:
+          KS_B64: ${{ secrets.TV_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/tv.p12"
+            echo "TV_KEYSTORE=$RUNNER_TEMP/tv.p12" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Chưa có secret TV_KEYSTORE_B64 – ký bằng khoá debug"
+          fi
+
+      - name: Build APK
+        env:
+          TV_KEYSTORE_PASS: ${{ secrets.TV_KEYSTORE_PASS }}
+        run: gradle -p ${{ matrix.dir }} --no-daemon assembleRelease
+
+      - name: Đổi tên APK
+        run: |
+          mkdir -p out
+          cp ${{ matrix.dir }}/build/outputs/apk/release/*.apk "out/${{ matrix.name }}-${GITHUB_RUN_NUMBER}.apk"
+          rm -f "$RUNNER_TEMP/tv.p12"
+          ls -l out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: out/*.apk
+          retention-days: 30

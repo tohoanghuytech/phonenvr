@@ -1,0 +1,39 @@
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg openssl
+      - run: bash ops/run_tests.sh py
+  worker:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q 'numpy>=2' 'opencv-python-headless>=4.10'
+      - run: bash ops/run_tests.sh worker
+        env:
+          PY: /tmp/venv/bin/python
+  ui:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci && npx playwright install --with-deps chromium
+      - run: bash ops/run_tests.sh ui
+  scripts:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash -n install.sh && bash -n pnvr && for f in android/*.sh; do sh -n "$f"; done

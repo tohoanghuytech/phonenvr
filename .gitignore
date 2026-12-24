@@ -1,0 +1,49 @@
+# secrets and runtime files: never commit
+cameras.json
+mediamtx.yml
+auth.json
+users.json
+setup.json
+alerts.json
+relay.json
+settings.json
+telegram.ini
+rclone.conf
+backup_key*
+backup.json
+*_state.json
+*.tar.gz.enc
+.env
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+
+# camera media (only generated test media is allowed)
+*.mp4
+*.m4s
+*.ts
+*.jpg
+*.jpeg
+*.png
+*.webm
+!mock/**
+!docs/img/*.png
+
+# builds
+__pycache__/
+node_modules/
+out/
+*.apk
+*.so
+*.onnx
+android-tv/build/
+android-tv/.gradle/
+android-tv/local.properties
+ops/hikd/hikd
+ops/hikd/hikd-android
+
+# HCNetSDK is proprietary
+HCNetSDK.h
+hcnetsdk/
