@@ -142,9 +142,15 @@ ok(next(p for p in r["presets"] if p["token"] == "2")["name"] == "Preset3" and "
 ok(m.ptz_cmd(C, {"act": "rename", "token": "77", "name": "x"})[1] == 404, "đổi tên vị trí không còn: 404")
 # snapall: quay lần lượt các vị trí chưa có ảnh, rồi về chỗ cũ (AbsoluteMove tới vị trí lúc bắt đầu)
 CAM["pos"] = ["0.3", "-0.4", "0.2"]; CALLS.clear(); GRABS.clear()
+_ws = m.ptz_wait_still; m.ptz_wait_still = lambda i, **k: _tt.sleep(0.15)   # camera quay mất một lúc: kịp thấy "busy"
 r, code = m.ptz_cmd(C, {"act": "snapall"})
 ok(code == 200 and all(p.get("busy") for p in r["presets"] if p["token"] != "1"), "chụp ảnh các vị trí: trả ngay, vị trí chờ chụp có busy")
 ok(_idle(), "chụp ảnh các vị trí: chạy nền xong")
+for _ in range(100):                                  # lệnh quay về chỗ cũ gửi SAU khi hết busy: chờ tới 2 giây
+    if any(a == "AbsoluteMove" for a, _b in CALLS):
+        break
+    _tt.sleep(0.02)
+m.ptz_wait_still = _ws
 gotos = [re.search(r"<PresetToken>(\w+)<", b).group(1) for a, b in CALLS if a == "GotoPreset"]
 ab = [b for a, b in CALLS if a == "AbsoluteMove"]
 ok(gotos == ["2", "4", "9"] and [g[1] for g in GRABS] == [m.preset_thumb_path("c1", t) for t in ("2", "4", "9")], "chỉ quay tới + chụp vị trí chưa có ảnh: " + str(gotos))
