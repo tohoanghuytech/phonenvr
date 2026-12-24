@@ -202,6 +202,8 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         LOG.append("GET " + self.path)
         p = self.path.split("?")[0]
+        if re.match(r"^/static/[a-z0-9-]+\.png$", p) and os.path.exists(os.path.join(HERE, "..", "src", p[1:])):
+            return self.send(200, open(os.path.join(HERE, "..", "src", p[1:]), "rb").read(), "image/png")
         # ---- bảo vệ ổ (giả): /_disk?free=12.5&wait=1&low=0 ----
         if p == "/_clear":
             DISK.clear(); DISK.update(DISK0)

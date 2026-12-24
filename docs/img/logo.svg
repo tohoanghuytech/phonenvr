@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="PhoneNVR">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#24406f"/><stop offset="1" stop-color="#121a2b"/></linearGradient>
+    <radialGradient id="lens" cx=".38" cy=".34" r=".8"><stop offset="0" stop-color="#a9d2ff"/><stop offset=".45" stop-color="#4b8dff"/><stop offset="1" stop-color="#1d49b8"/></radialGradient>
+  </defs>
+  <rect id="back" width="512" height="512" rx="112" fill="url(#bg)"/>
+  <g id="mark">
+    <rect x="146" y="66" width="220" height="380" rx="44" fill="#0c1220" stroke="#f3f6fc" stroke-width="24"/>
+    <!-- cracked corner -->
+    <path d="M354 158 L308 142 L296 104 L262 78" fill="none" stroke="#f3f6fc" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="256" cy="268" r="76" fill="#f3f6fc"/>
+    <circle cx="256" cy="268" r="56" fill="url(#lens)"/>
+    <circle cx="236" cy="246" r="14" fill="#fff" opacity=".9"/>
+    <circle cx="256" cy="392" r="15" fill="#ff4d4f"/>
+  </g>
+</svg>

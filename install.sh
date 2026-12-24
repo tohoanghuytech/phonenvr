@@ -49,6 +49,7 @@ mkdir -p $APP/static $APP/models $APP/mediamtx/dl $REC /var/log/mediamtx
 for f in cctv.py worker.py livedet.py detectors.py index.html mediamtx.base.yml static/hls.min.js; do
   install -m 644 "src/$f" "$APP/$f.new" && mv "$APP/$f.new" "$APP/$f"
 done
+install -m 644 src/static/*.png "$APP/static/"
 install -m 755 ops/restore_config.sh $APP/restore_config.sh
 install -m 755 pnvr /usr/local/bin/pnvr
 [ -f /etc/phonenvr.env ] || install -m 644 phonenvr.env.example /etc/phonenvr.env

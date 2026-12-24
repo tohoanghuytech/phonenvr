@@ -1,3 +1,5 @@
+<img src="docs/img/logo.svg" width="96" alt="PhoneNVR logo">
+
 # PhoneNVR
 
 **Turn an old Android phone, even one with a broken screen, into a recorder for all your IP cameras.**

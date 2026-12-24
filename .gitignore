@@ -30,6 +30,7 @@ backup.json
 *.webm
 !mock/**
 !docs/img/*.png
+!src/static/*.png
 
 # builds
 __pycache__/
