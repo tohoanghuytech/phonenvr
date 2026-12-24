@@ -28,6 +28,7 @@ bash ops/run_tests.sh ui                  # interface tests
 
 - Keep `cctv.py` free of dependencies outside the standard library.
 - Add a test for a bug you fix. Tests use fake cameras, a fake Drive and a fake `hikd`; no hardware is needed.
+- `main` is protected: open a pull request from your fork or branch. It is merged after the tests pass and the maintainer approves it. / Nhánh `main` được khoá: hãy mở pull request, test đạt và được duyệt thì mới gộp.
 - One topic per pull request. Say what you tested and on which device.
 - Only submit code you may publish under the MIT license. No proprietary SDK files.
 - Be kind and assume good intentions. Maintainers may remove abusive content.
