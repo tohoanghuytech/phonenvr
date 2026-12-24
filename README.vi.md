@@ -101,7 +101,7 @@ Chi tiết (tiếng Anh): [docs/architecture.md](docs/architecture.md).
 
 ## Đóng góp
 
-Hiện dự án cần nhất: kết quả thử trên các dòng điện thoại khác, danh sách camera tương thích, giao diện tiếng Anh, và cách cài không cần root. Bắt đầu từ [CONTRIBUTING.md](CONTRIBUTING.md), viết bằng tiếng Việt hay tiếng Anh đều được. Lỗi bảo mật xin [báo riêng](SECURITY.md).
+Hiện dự án cần nhất: kết quả thử trên các dòng điện thoại khác, danh sách camera tương thích, [bản dịch giao diện](docs/translating.md), và cách cài không cần root. Bắt đầu từ [CONTRIBUTING.md](CONTRIBUTING.md), viết bằng tiếng Việt hay tiếng Anh đều được. Lỗi bảo mật xin [báo riêng](SECURITY.md).
 
 ## Giấy phép
 

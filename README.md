@@ -101,7 +101,7 @@ More in [docs/architecture.md](docs/architecture.md).
 
 ## Contributing
 
-The most useful contributions right now: reports from other phone models, camera compatibility, an English interface, and installation without root. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems [privately](SECURITY.md).
+The most useful contributions right now: reports from other phone models, camera compatibility, [interface translations](docs/translating.md), and installation without root. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems [privately](SECURITY.md).
 
 ## License
 

@@ -5,6 +5,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 INDEX = sys.argv[1]
+STATIC = os.path.join(HERE, "..", "src", "static")
 LOG = []
 TODAY = date.today().isoformat()
 Y2 = (date.today() - timedelta(days=2)).isoformat()
@@ -235,7 +236,9 @@ class H(BaseHTTPRequestHandler):
         if np_get(self, p):                      # "Không phải người"
             return
         if p in ("/", "/index.html"):
-            return self.send(200, open(INDEX, "rb").read(), "text/html; charset=utf-8")
+            conf = json.dumps({"default": os.environ.get("MOCK_LANG", "vi"), "langs": {f[5:-5]: f[5:-5] for f in os.listdir(STATIC) if f.startswith("lang-")}})
+            page = open(INDEX, encoding="utf-8").read().replace('<meta name="pnvr-i18n" content="{}">', "<meta name=\"pnvr-i18n\" content='" + conf + "'>")
+            return self.send(200, page.encode(), "text/html; charset=utf-8")
         # ---- vùng nhận diện (zones): ảnh nền màn vẽ; /_zonebad = camera không trả ảnh; /_clear xoá vùng (rồi chạy tiếp /_clear chung)
         if p == "/_clear":
             [c.pop("zones", None) for c in CAMS]; ZONE["bad"] = False
@@ -321,6 +324,9 @@ class H(BaseHTTPRequestHandler):
             return self.send(404, b"", "text/plain")
         if p.startswith("/media/"):
             return self.send(200, open(os.path.join(HERE, "clip.webm"), "rb").read(), "video/webm")
+        m = re.match(r"^/static/(i18n\.js|lang-[a-z]+\.json)$", p)
+        if m:
+            return self.send(200, open(os.path.join(STATIC, m.group(1)), "rb").read(), "application/json" if p.endswith("json") else "application/javascript")
         if p == "/static/hls.min.js":
             return self.send(200, open(os.path.join(HERE, "..", "src", "static", "hls.min.js"), "rb").read(), "application/javascript")
         m = re.match(r"^/api/hls/([a-z0-9_]+)/([A-Za-z0-9_.-]+)$", p)

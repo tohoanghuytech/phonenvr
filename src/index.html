@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Camera nhà</title>
+<meta name="pnvr-i18n" content="{}">
+<script src="/static/i18n.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/static/icon-180.png">
 <link rel="icon" type="image/png" href="/static/favicon.png">
@@ -1063,6 +1065,8 @@ body.wall .downbar,:root:fullscreen .downbar{display:none!important}
       <div class="spane hidden" data-sp="acc">
         <h3 class="spt">Tài khoản</h3>
         <div class="card"><div class="kv"><span>Đang đăng nhập</span><b id="mename">—</b></div></div>
+        <div class="card"><div class="fld" style="margin:0"><label for="o_lang" translate="no">Ngôn ngữ · Language</label><select id="o_lang" translate="no"></select>
+          <p class="mut adm" style="margin:6px 0 0;font-size:12px">Quản trị đổi thì tin Telegram và các máy mới cũng dùng ngôn ngữ này.</p></div></div>
         <div class="card adm" id="ucard">
           <div class="uhead"><div class="sectlabel" style="margin:0">Người xem</div><button type="button" class="btn p" id="uadd">+ Thêm người xem</button></div>
           <p class="mut" style="margin:0 0 6px;line-height:1.5">Người xem chỉ được Trực tiếp, Xem lại, Sự kiện của các nhóm được chọn; không vào Cài đặt/Hệ thống, không tải file, không xoá.</p>
@@ -1333,16 +1337,18 @@ const pad=n=>String(n).padStart(2,'0'), hms=d=>`${pad(d.getHours())}:${pad(d.get
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const gb=x=>x==null?'—':(x>=100?x.toFixed(0):x.toFixed(1))+' GB';
 // số GB kiểu Việt (3,1) và thời gian chạy (giây -> "8 ngày 17 giờ")
-const vgb=x=>x==null?'—':x.toLocaleString('vi-VN',{minimumFractionDigits:1,maximumFractionDigits:1});
+const vgb=x=>x==null?'—':x.toLocaleString(I18N.locale,{minimumFractionDigits:1,maximumFractionDigits:1});
 const upTxt=s=>{ if(s==null||s<0)return '—'; const d=Math.floor(s/86400), h=Math.floor(s%86400/3600), m=Math.floor(s%3600/60);
   return d?d+' ngày'+(h?' '+h+' giờ':''):h?h+' giờ'+(m?' '+m+' phút':''):m?m+' phút':'Vừa khởi động'; };
 const dstr=dt=>`${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}`;
 const todayStr=()=>dstr(new Date());
 const clampN=(v,a,b,d)=>{ v=Math.round(+v); return v>0||v===0?Math.min(b,Math.max(a,v)):d; };
-const dmy=s=>s?s.slice(8,10)+'/'+s.slice(5,7):'';
+// ngày/tháng: tiếng Việt 24/12, ngôn ngữ khác theo kiểu của nó (24 Dec) để khỏi lẫn tháng với ngày
+const dm=d=>I18N.lang==='vi'?`${pad(d.getDate())}/${pad(d.getMonth()+1)}`:d.toLocaleDateString(I18N.locale,{day:'numeric',month:'short'});
+const dmy=s=>s?dm(new Date(s.slice(0,10)+'T00:00:00')):'';
 const wd=['CN','T2','T3','T4','T5','T6','T7'];
 function dayLabel(k){ const y=new Date(); y.setDate(y.getDate()-1); if(k===todayStr()) return 'Hôm nay'; if(k===dstr(y)) return 'Hôm qua';
-  const d=new Date(k+'T00:00:00'); return `${wd[d.getDay()]} ${dmy(k)}`; }
+  const d=new Date(k+'T00:00:00'); return `${I18N.t(wd[d.getDay()])} ${dmy(k)}`; }
 let ST={cams:[],settings:{}};
 /* web app iPhone (iOS 26): có khi khung trang không phủ xuống vùng thanh Home -> hụt ở đáy; khi đó bỏ đệm của thanh dưới */
 /* chiều cao trang = innerHeight đo bằng JS: web app iOS 26 trên iPhone 17 Pro Max có 100dvh ngắn hơn khung nhìn ~42pt (hụt ở đáy) */
@@ -1376,6 +1382,8 @@ const TABS=[['live','Trực tiếp'],['play','Xem lại'],['ev','Sự kiện'],[
 $('#sidenav').innerHTML=TABS.map(([k,n])=>`<button type="button" class="nv" data-tab="${k}">${ico(IC[k])}${n}</button>`).join('');
 $('#btabs').innerHTML=TABS.filter(t=>t[0]!=='sys').map(([k,n])=>`<button type="button" class="bn" data-tab="${k}">${ico(IC[k],22)}${n}</button>`).join('');
 let TAB='';
+$('#o_lang').innerHTML=Object.entries(I18N.langs).map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join(''); $('#o_lang').value=I18N.lang;
+$('#o_lang').onchange=async e=>{ I18N.set(e.target.value); if(isAdm()) await post('/api/settings',{lang:e.target.value}).catch(()=>{}); location.reload(); };
 /* ----- vai trò: quản trị (mọi thứ) / người xem (Trực tiếp, Xem lại, Sự kiện; Cài đặt chỉ còn Xem trực tiếp + Tài khoản) ----- */
 let ME=null;
 /* bảo vệ ổ: quanh mức "giữ trống" là bình thường (PhoneNVR xoá dần bản đã lên Drive) – chỉ báo khi dùng vùng đệm hoặc dưới sàn */
@@ -1418,7 +1426,8 @@ $('#todev').onclick=()=>go('sys');
 const diskPct=()=>{ const d=ST.disk||{}; return d.total?Math.round((1-d.free/d.total)*100):null; };
 const isHot=dv=>(dv.cpu_temp||0)>=65||(dv.batt_temp||0)>=42;
 async function refresh(){
-  ST=await api('/api/status'); ST._at=Date.now(); applyRole();
+  ST=await api('/api/status'); ST._at=Date.now();
+  I18N.setNames([...ST.cams.flatMap(c=>[c.name,...cgs(c)]),ST.me&&ST.me.role==="viewer"&&ST.me.name]); applyRole();   // tên người dùng đặt: không dịch
   const d=ST.disk,s=ST.sd, dv=ST.device||{}, hot=isHot(dv), nochg=dv.plugged===false;
   const w=[]; if(nochg) w.push(`PhoneNVR đã rút sạc, đang chạy bằng pin (${dv.batt??'?'}%)`);
   if(hot) w.push(`PhoneNVR đang nóng ${Math.round(Math.max(dv.cpu_temp||0,dv.batt_temp||0))}°C`);
@@ -1932,7 +1941,7 @@ let LGROUP=localStorage.lgroup||'';
 /* một camera thuộc được nhiều nhóm: c.groups (máy chủ cũ chỉ có c.group) */
 const cgs=c=>c.groups||(c.group?[c.group]:[]);
 const inG=(c,g)=>g===''||g===NOGRP?!cgs(c).length:cgs(c).includes(g);
-const grpsIn=cs=>[...new Set(cs.flatMap(cgs))].sort((a,b)=>a.localeCompare(b,'vi'));
+const grpsIn=cs=>[...new Set(cs.flatMap(cgs))].sort((a,b)=>a.localeCompare(b,I18N.locale));
 const groupsOf=()=>grpsIn(ST.cams);
 const gridCams=()=>ST.cams.filter(c=>!c.hidden);   // camera đang ẩn không lên lưới Trực tiếp
 const liveCams=()=>gridCams().filter(c=>!LGROUP||inG(c,LGROUP));
@@ -2052,7 +2061,7 @@ function grabSnap(id){ const v=$('#tile_'+id+' video'); if(!v||!v.videoWidth||v.
   const w=Math.min(480,v.videoWidth), hh=Math.round(v.videoHeight*w/v.videoWidth), c=document.createElement('canvas'); c.width=w; c.height=hh;
   try{ c.getContext('2d').drawImage(v,0,0,w,hh); localStorage['snap_'+id]=JSON.stringify({t:Date.now(),u:c.toDataURL('image/jpeg',.6)}); SNAPT[id]=Date.now(); }catch(e){} }
 function applyPoster(id){ const s=snapOf(id); if(!s||!s.u)return; const d=new Date(s.t);
-  const lab=(dstr(d)===todayStr()?'Ảnh lúc ':`Ảnh ${pad(d.getDate())}/${pad(d.getMonth()+1)} `)+hm(d);
+  const lab=(dstr(d)===todayStr()?'Ảnh lúc ':`Ảnh ${dm(d)} `)+hm(d);
   $$(`#grid .tile[data-id="${id}"]`).forEach(t=>{ const v=t.querySelector('video'); if(v.getAttribute('poster')!==s.u) v.poster=s.u; t.classList.add('hasposter'); const p=t.querySelector('.pt'); if(p) p.textContent=lab; }); }
 setInterval(()=>{ if(TAB!=='live'||document.hidden)return;
   Object.keys(LIVE).forEach(id=>{ if(LIVE[id].state==='live'&&Date.now()-(SNAPT[id]||0)>60000) grabSnap(id); }); },10000);
@@ -2428,7 +2437,7 @@ async function renderFSnap(id){ const el=$('#fev'), day=todayStr(); if(!el.datas
   const l=$('#fevlist'); if(l) l.onclick=e=>{ const b=e.target.closest('.evc'); if(b) openSnapLb(it,+b.dataset.i); }; }
 setInterval(()=>{ if(FID&&TAB==='live'&&!document.hidden) renderFEv(FID); },90000);
 function ptzStop(){ if(!PTZMV) return; const id=PTZMV; PTZMV=null; ptzSend(id,{act:'stop'}); }
-function tickClock(){ const e=$('#fclock'); if(e){ const d=new Date(); e.textContent=`${pad(d.getDate())}/${pad(d.getMonth()+1)} ${hms(d)}`; } }
+function tickClock(){ const e=$('#fclock'); if(e){ const d=new Date(); e.textContent=`${dm(d)} ${hms(d)}`; } }
 setInterval(tickClock,1000);
 let FZ=null;
 const fstOf=id=>AUTOSD[id]?'sub':(localStorage['fst_'+id]||'main');   // màn 1 camera: mặc định luồng chính (nét)
@@ -2945,7 +2954,7 @@ function snapshot(v,cam,when,crop){
   const c=document.createElement('canvas'); c.width=v.videoWidth; c.height=Math.round(sh);
   const g=c.getContext('2d'); g.drawImage(v,0,sy,v.videoWidth,sh,0,0,c.width,c.height);
   const fs=Math.max(14,Math.round(c.height/36)); g.font=`600 ${fs}px -apple-system,Segoe UI,sans-serif`; g.textBaseline='bottom';
-  const label=`${cam}${crop?' góc '+(crop.k+1):''}  ${when.toLocaleDateString('vi-VN')} ${hms(when)}`; g.fillStyle='rgba(0,0,0,.5)'; g.fillRect(0,c.height-fs*1.6,g.measureText(label).width+fs,fs*1.6);
+  const label=`${cam}${crop?' '+I18N.t('góc '+(crop.k+1)):''}  ${when.toLocaleDateString(I18N.locale)} ${hms(when)}`; g.fillStyle='rgba(0,0,0,.5)'; g.fillRect(0,c.height-fs*1.6,g.measureText(label).width+fs,fs*1.6);
   g.fillStyle='#fff'; g.fillText(label,fs/2,c.height-fs*.3);
   const url=c.toDataURL('image/jpeg',.92), bin=atob(url.split(',')[1]), u8=new Uint8Array(bin.length);
   for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
@@ -3529,7 +3538,7 @@ $('#p_save').onclick=async()=>{ if($('#p_new').value!==$('#p_new2').value){toast
   toast(j.ok?'Đã đổi mật khẩu':(j.error||'Lỗi')); if(j.ok)['#p_old','#p_new','#p_new2'].forEach(s=>$(s).value=''); };
 /* ----- quản lý người xem (chỉ quản trị) ----- */
 let UL=null;
-const dtm=t=>{ const d=new Date(t*1000); return `${hm(d)} ${pad(d.getDate())}/${pad(d.getMonth()+1)}`; };
+const dtm=t=>{ const d=new Date(t*1000); return `${hm(d)} ${dm(d)}`; };
 async function loadUsers(){ if(!isAdm()) return; try{ UL=(await api('/api/users')).users||[]; }catch(e){ return; } renderUsers(); setSum(); }
 function grpTxt(g){ return g==null?'mọi nhóm':g.length?g.map(x=>x||'Chưa nhóm').join(', '):'chưa được xem nhóm nào'; }
 function renderUsers(){ const el=$('#ulist'); if(!UL) return;
@@ -3574,7 +3583,7 @@ $('#logout').onclick=async()=>{ if(!confirm('Đăng xuất khỏi thiết bị n
 function downTxt(){ const xs=(ST.cams||[]).filter(c=>c.down_since).sort((a,b)=>a.down_since-b.down_since);
   if(!xs.length) return '';
   return 'Mất kết nối: '+xs.map(c=>{ const d=new Date(c.down_since*1000);
-    return `<b>${esc(c.name)}</b> (từ ${pad(d.getDate())}/${pad(d.getMonth()+1)} ${hm(d)})`; }).join(', '); }
+    return `<b>${esc(c.name)}</b> (từ ${dm(d)} ${hm(d)})`; }).join(', '); }
 function renderDown(){ const h=[downTxt(),stallTxt()].filter(Boolean).join('<br>');
   ['#downlive','#downsys'].forEach(s=>{ const e=$(s); if(!e) return; e.innerHTML=h; e.classList.toggle('hidden',!h); });
   if(isAdm()&&!ALC&&!ALL0){ ALL0=1; loadAlerts(); } }
@@ -3618,7 +3627,7 @@ $('#al_test').onclick=async()=>{ const st=$('#al_testst'), b=$('#al_test');
 // Mật khẩu chỉ gửi lên (POST /api/backup {key}); máy chủ không bao giờ trả lại, chỉ báo key_set.
 var BKC=null, BKT=0;
 async function loadBk(){ if(!isAdm()) return; try{ const r=await api('/api/backup'); if(r&&!r.error){ BKC=r; renderBk(); } }catch(e){} }
-const bkWhen=t=>{ const d=new Date(t*1000); return `${hm(d)} ${pad(d.getDate())}/${pad(d.getMonth()+1)}`; };
+const bkWhen=t=>{ const d=new Date(t*1000); return `${hm(d)} ${dm(d)}`; };
 const bkSize=b=>b>=1e6?(b/1e6).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round((b||0)/1024))+' KB';
 const bkErr=b=>b.err&&b.err_t>=(b.last_t||0)?b.err:'';
 function bkSum(b){ if(!b.key_set) return ['Chưa đặt mật khẩu · chưa sao lưu',1]; if(!b.on) return ['Đang tắt',1]; if(!b.drive) return ['Chưa kết nối Google Drive',1];
@@ -3688,7 +3697,7 @@ function renderThin(v){ const el=$('#drv_thin'); if(!el) return; const t=v&&v.co
 function stallTxt(){ if(!isAdm()) return ''; const xs=(ST.cams||[]).filter(c=>c.rec_stall).sort((a,b)=>a.rec_stall-b.rec_stall);
   if(!xs.length) return '';
   return 'Dừng ghi hình (camera vẫn kết nối): '+xs.map(c=>{ const d=new Date(c.rec_stall*1000);
-    return `<b>${esc(c.name)}</b> (từ ${pad(d.getDate())}/${pad(d.getMonth()+1)} ${hm(d)})`; }).join(', '); }
+    return `<b>${esc(c.name)}</b> (từ ${dm(d)} ${hm(d)})`; }).join(', '); }
 
 refresh().then(()=>{ go(localStorage.tab||'live'); if(localStorage.wall==='1'&&TAB==='live') enterWall(false); });
 setInterval(()=>{ if(document.hidden)return; refresh().then(()=>{ if(TAB==='play'&&PDAY===todayStr()) loadSegs().then(()=>{ draw(); renderHours(); }); }); },60000);

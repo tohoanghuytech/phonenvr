@@ -3,6 +3,7 @@
   "private": true,
   "description": "Công cụ test giao diện PhoneNVR (Playwright)",
   "devDependencies": {
+    "acorn": "^8.19.2",
     "playwright": "^1.66.0"
   }
 }
