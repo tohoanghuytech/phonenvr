@@ -53,6 +53,7 @@ DEFAULT_SET = {"keep_days": 2, "min_free_gb": 15, "sd_min_free_gb": 1, "archive_
                "snap_days": 7, "snap_max_mb": 2048,
                "drive_max_gb": 300, "drive_bw": 40, "drive_root": "PhoneNVR",
                "sd_on": True,
+               "lang": "",                     # ngôn ngữ mặc định của web + tin Telegram ("" = web theo trình duyệt, Telegram tiếng Việt)
                "public_url": ""}   # False = bỏ hẳn thẻ nhớ (thẻ hỏng): không chuyển sang thẻ, không đọc thẻ; quá hạn giữ thì lên Drive rồi xoá   # Google Drive: trần dung lượng (GB), giới hạn tốc độ tải lên (Mbit/s, 0 = không giới hạn)   # ảnh chuyển động (camera SDK): giữ mấy ngày, tổng tối đa bao nhiêu MB   # dải cổng ONVIF dò thêm khi bấm "Tự dò" (camera sau NAT hay đặt 33xxx)
 lock = threading.RLock()            # danh sách camera / cấu hình
 store_lock = threading.Lock()       # chuyển thẻ / xoá bớt: archive() và guard() không chạy chồng nhau
@@ -667,6 +668,74 @@ _PEOPLE_T = [0.0]
 TG_Q = None               # queue.Queue các tin chờ gửi (tạo khi gửi tin đầu tiên)
 
 
+# ----- Ngôn ngữ: khoá là câu tiếng Việt, bản dịch ở static/lang-<mã>.json (cùng cách khớp với static/i18n.js) -----
+_lang = {}   # mã -> (mtime, câu cố định, [(regex, số thứ tự các chỗ trống, bản dịch)])
+
+
+def langs():
+    """{mã: tên} các ngôn ngữ có file dịch (chưa kể tiếng Việt, là chữ gốc)."""
+    out = {}
+    d = os.path.join(APP, "static")
+    for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        m = re.match(r"^lang-([a-z]{2,3})\.json$", f)
+        if m:
+            out[m.group(1)] = str(load(os.path.join(d, f), {}).get("_name") or m.group(1))
+    return out
+
+
+def lang_table(code):
+    p = os.path.join(APP, "static", f"lang-{code}.json")
+    try:
+        mt = os.path.getmtime(p)
+    except OSError:
+        return {}, []
+    if code not in _lang or _lang[code][0] != mt:
+        fixed, pats = {}, []
+        for k, v in load(p, {}).items():
+            if k.startswith("_") or not v:
+                continue
+            ids = re.findall(r"\{(\d)\}", k)
+            if ids:
+                parts = re.split(r"\{\d\}", k)
+                pats.append((len("".join(parts)), re.compile(r"((?:(?! · ).)*?)".join(map(re.escape, parts)), re.S), ids, v))
+            else:
+                fixed[k] = v
+        _lang[code] = (mt, fixed, [x[1:] for x in sorted(pats, key=lambda x: -x[0])])
+    return _lang[code][1:]
+
+
+def tr(text, code=None, names=(), depth=0):
+    """Dịch chữ gửi ra ngoài trình duyệt (Telegram). Không có bản dịch thì giữ nguyên tiếng Việt."""
+    code = code or settings().get("lang") or "vi"
+    if code == "vi" or not text or text in names:
+        return text
+    if "\n" in text:
+        return "\n".join(tr(x, code, names, depth) for x in text.split("\n"))
+    fixed, pats = lang_table(code)
+    m = re.match(r"^([\s·:(⚠✅⏸🚶\ufe0f]*)(.*?)([\s·:]*)$", text, re.S)
+    a, s, z = m.groups()
+    cands = ((text.strip(), "", ""), (s, a, z), (s.rstrip(")"), a, ")" * (len(s) - len(s.rstrip(")"))) + z))
+    for cand, pre, post in cands:
+        if cand in fixed:
+            return pre + fixed[cand] + post
+    for cand, pre, post in cands:
+        for rx, ids, v in pats:
+            g = rx.fullmatch(cand)
+            if g:
+                got = {i: tr(x, code, names, depth + 1) if depth < 4 else x for i, x in zip(ids, g.groups())}
+                return pre + re.sub(r"\{(\d)\}", lambda q: got.get(q.group(1), ""), v) + post
+    return " · ".join(tr(x, code, names, depth + 1) for x in text.split(" · ")) if " · " in text and depth < 4 else text
+
+
+def i18n_html(page):
+    """Điền danh sách ngôn ngữ vào trang (static/i18n.js đọc thẻ meta này)."""
+    ls = langs()
+    d = os.path.join(APP, "static")
+    v = max([int(os.path.getmtime(os.path.join(d, f"lang-{k}.json"))) for k in ls] or [0])
+    conf = json.dumps({"default": settings().get("lang") or "", "langs": ls, "v": v}, ensure_ascii=False)
+    return page.replace('<meta name="pnvr-i18n" content="{}">', f'<meta name="pnvr-i18n" content="{html.escape(conf)}">', 1)
+
+
 def alert_conf():
     a = dict(ALERT_DEF)
     a.update({k: v for k, v in load(ALERT_F, {}).items() if k in ALERT_DEF})
@@ -753,6 +822,7 @@ def tg_retryable(e):
 
 def tg_send_now(text, photo=None, tries=TG_TRIES, wait=10):
     """Gửi một tin (chạy trong luồng gửi). Ảnh không còn thì gửi chữ. Trả về True nếu gửi được."""
+    text = tr(text, names={c.get("name") for c in cams()})
     for k in range(tries):
         try:
             if photo and os.path.exists(photo):
@@ -1191,7 +1261,7 @@ def alert_save(d):
 def alert_test():
     """Nút "Gửi thử": gửi ngay một tin chữ (không qua hàng đợi) để báo lỗi cho người bấm."""
     try:
-        tg_call("sendMessage", {"text": f"PhoneNVR: tin thử lúc {datetime.now():%H:%M:%S %d/%m/%Y}"})
+        tg_call("sendMessage", {"text": tr(f"PhoneNVR: tin thử lúc {datetime.now():%H:%M:%S %d/%m/%Y}")})
     except Exception as e:  # noqa
         why = tg_err(e)                           # đọc thân trả lời HTTPError một lần
         log(f"Telegram gửi thử lỗi: {why}")
@@ -6469,15 +6539,17 @@ def status_for(user):
 
 
 LOGIN_HTML = """<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Đăng nhập – Camera nhà</title>__HEAD__<style>body{font:16px system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#12151b;color:#e8ebf1}
+<title>Đăng nhập – Camera nhà</title><meta name="pnvr-i18n" content="{}"><script src="/static/i18n.js"></script>__HEAD__<style>body{font:16px system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#12151b;color:#e8ebf1}
 form{background:#1b1f27;padding:28px;border-radius:14px;width:min(340px,90vw);border:1px solid #2c323d}h1{font-size:19px;margin:0 0 16px}
 input,button{width:100%;font:inherit;padding:11px;border-radius:9px;border:1px solid #2c323d;background:#12151b;color:inherit;box-sizing:border-box}
+#l{display:block;margin:16px auto 0;font:14px system-ui,sans-serif;padding:6px;border-radius:8px;border:1px solid #2c323d;background:#12151b;color:#98a0b3}
 button{margin-top:12px;background:#5b8cff;border-color:#5b8cff;color:#fff;cursor:pointer}#e{color:#fb923c;font-size:14px;min-height:20px;margin-top:10px}</style></head>
-<body><form id=f><h1>📹 Camera nhà</h1>__BODY__</form><script>
+<body><form id=f><h1>📹 Camera nhà</h1>__BODY__<select id=l translate=no aria-label="Ngôn ngữ · Language"></select></form><script>
 const f=document.getElementById('f');f.onsubmit=async e=>{e.preventDefault();const setup=!!f.code,inv=!!f.inv;
 if(setup&&f.pw.value!==f.pw2.value){document.getElementById('e').textContent='Hai mật khẩu không khớp';return}
-const r=await fetch(inv?'/api/invite':setup?'/api/setup':'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(setup?{code:f.code.value,password:f.pw.value}:{username:f.un.value,password:f.pw.value})});
-const j=await r.json();if(j.ok)location.href='/';else document.getElementById('e').textContent=j.error||'Sai mật khẩu';};</script></body></html>"""
+const r=await fetch(inv?'/api/invite':setup?'/api/setup':'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(setup?{code:f.code.value,password:f.pw.value,lang:I18N.lang}:{username:f.un.value,password:f.pw.value})});
+const j=await r.json();if(j.ok)location.href='/';else document.getElementById('e').textContent=j.error||'Sai mật khẩu';};
+const l=document.getElementById('l');for(const [k,n] of Object.entries(I18N.langs))l.add(new Option(n,k,false,k===I18N.lang));l.onchange=()=>{I18N.set(l.value);location.reload()};</script></body></html>"""
 LOGIN_FORM = ('<input name=un autocomplete=username autocapitalize=none autocorrect=off placeholder="Tên đăng nhập (quản trị: để trống)" style="margin-bottom:10px">'
               '<input id=pw name=pw type=password autocomplete=current-password placeholder="Mật khẩu" autofocus required><button>Đăng nhập</button><div id=e></div>'
               '<p style="margin:14px 0 0;font-size:14px;text-align:center"><a href="/?invite=1" style="color:#8fb0ff">Có mã mời? Đặt mật khẩu lần đầu</a></p>')
@@ -6500,7 +6572,7 @@ APP_HEAD = """<link rel="manifest" href="/manifest.webmanifest"><link rel="apple
 <meta name="apple-mobile-web-app-title" content="Camera"><meta name="theme-color" content="#12151b">"""
 LOGIN_HTML = LOGIN_HTML.replace("__HEAD__", APP_HEAD)
 MANIFEST = {"name": "Camera nhà", "short_name": "Camera", "start_url": "/", "scope": "/", "display": "standalone",
-            "background_color": "#12151b", "theme_color": "#12151b", "lang": "vi",
+            "background_color": "#12151b", "theme_color": "#12151b",
             "icons": [{"src": "/static/icon-180.png", "sizes": "180x180", "type": "image/png"},
                       {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png"},
                       {"src": "/static/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}
@@ -6577,7 +6649,7 @@ class H(BaseHTTPRequestHandler):
         return bool(u) and u["role"] == "admin"
 
     def send_html(self, html, code=200):
-        b = html.encode()
+        b = i18n_html(html).encode()
         self.send_response(code)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(b)))
@@ -6700,6 +6772,8 @@ class H(BaseHTTPRequestHandler):
             return self.send_json({"error": "Mật khẩu cần ít nhất 8 ký tự"}, 400)
         store_password(pw)
         os.remove(SETUP_F)
+        if data.get("lang") in ["vi", *langs()]:             # ngôn ngữ lúc cài: dùng cho Telegram và máy khác
+            save(SET_F, settings() | {"lang": data["lang"]})
         log(f"đặt mật khẩu lần đầu từ {ip}")
         self.issue_cookie(auth())
 
@@ -6799,16 +6873,16 @@ class H(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(b)))
             self.end_headers()
             return self.wfile.write(b)
-        m = re.match(r"^/static/([a-z0-9-]+(?:\.min)?\.(png|js))$", u.path)
+        m = re.match(r"^/static/([a-z0-9-]+(?:\.min)?\.(png|js|json))$", u.path)
         if m:
             try:
                 b = open(os.path.join(APP, "static", m.group(1)), "rb").read()
             except OSError:
                 return self.send_error(404)
             self.send_response(200)
-            self.send_header("Content-Type", "image/png" if m.group(2) == "png" else "application/javascript")
+            self.send_header("Content-Type", {"png": "image/png", "js": "application/javascript", "json": "application/json; charset=utf-8"}[m.group(2)])
             self.send_header("Content-Length", str(len(b)))
-            self.send_header("Cache-Control", "max-age=86400")
+            self.send_header("Cache-Control", "no-cache" if m.group(1) == "i18n.js" else "max-age=86400")
             self.end_headers()
             return self.wfile.write(b)
         if not self.authed():
@@ -6818,7 +6892,7 @@ class H(BaseHTTPRequestHandler):
         if not self.get_allowed(u):
             return self.send_json({"error": "Tài khoản này không được xem mục này"}, 403)
         if u.path in ("/", "/index.html"):
-            b = open(os.path.join(APP, "index.html"), "rb").read()
+            b = i18n_html(open(os.path.join(APP, "index.html"), encoding="utf-8").read()).encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Cache-Control", "no-cache")   # web app iPhone hay giữ trang cũ: luôn hỏi lại bản mới
@@ -7153,6 +7227,8 @@ class H(BaseHTTPRequestHandler):
                 err = drive_rename(drive_root(), data["drive_root"])
                 if err:
                     return self.send_json({"error": err}, 400)
+            if "lang" in data and data["lang"] not in ["", "vi", *langs()]:
+                return self.send_json({"error": "Ngôn ngữ này chưa có"}, 400)
             if "public_url" in data:
                 v = str(data["public_url"] or "").strip().rstrip("/")
                 if v and not re.match(r"^https://[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(:[0-9]{1,5})?$", v, re.I):

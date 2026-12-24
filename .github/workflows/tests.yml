@@ -30,7 +30,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm ci && npx playwright install --with-deps chromium
+      - run: npm ci && node tools/i18n-extract.js      # every text has an English translation
+      - run: npx playwright install --with-deps chromium
       - run: bash ops/run_tests.sh ui
   scripts:
     runs-on: ubuntu-24.04

@@ -46,7 +46,7 @@ python3 -c 'import sys; sys.exit(sys.version_info < (3, 12))' || die "Python 3.1
 
 say "PhoneNVR -> $APP"
 mkdir -p $APP/static $APP/models $APP/mediamtx/dl $REC /var/log/mediamtx
-for f in cctv.py worker.py livedet.py detectors.py index.html mediamtx.base.yml static/hls.min.js; do
+for f in cctv.py worker.py livedet.py detectors.py index.html mediamtx.base.yml static/hls.min.js $(cd src && ls static/i18n.js static/lang-*.json); do
   install -m 644 "src/$f" "$APP/$f.new" && mv "$APP/$f.new" "$APP/$f"
 done
 install -m 755 ops/restore_config.sh $APP/restore_config.sh

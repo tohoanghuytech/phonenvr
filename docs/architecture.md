@@ -11,7 +11,7 @@
 | `pnvr` | Service control, systemd or its own supervisor |
 | `mock/server.py` | Fake server for working on the interface without cameras |
 
-Code comments and the interface are in Vietnamese for historical reasons. New comments may be in English.
+Code comments and the source text of the interface are in Vietnamese for historical reasons. New comments may be in English. The page is translated in the browser by `src/static/i18n.js`, Telegram messages by `tr()` in `cctv.py`, both from `src/static/lang-<code>.json`: see [translating.md](translating.md).
 
 ## On the device
 

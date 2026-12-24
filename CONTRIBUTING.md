@@ -12,7 +12,7 @@ English and Vietnamese are both fine. / Viết tiếng Anh hay tiếng Việt đ
 
 ## Where help is wanted / Đang cần
 
-1. English interface: strings are in Vietnamese inside `src/index.html` and `src/cctv.py`. Please open an issue first to agree on the approach.
+1. More interface languages, and corrections to the English one: one JSON file per language, no programming needed. See [docs/translating.md](docs/translating.md). / Thêm ngôn ngữ giao diện, sửa bản tiếng Anh.
 2. Installation without root (Termux with proot).
 3. Pan/tilt for cameras without ONVIF, such as Dahua/Imou.
 4. Splitting `src/cctv.py` into modules, in small steps with tests.
@@ -26,6 +26,7 @@ npm ci && npx playwright install --with-deps chromium
 bash ops/run_tests.sh ui                  # interface tests
 ```
 
+- New text on screen: write it in Vietnamese in the code and add the English to `src/static/lang-en.json`; `node tools/i18n-extract.js` lists what is missing.
 - Keep `cctv.py` free of dependencies outside the standard library.
 - Add a test for a bug you fix. Tests use fake cameras, a fake Drive and a fake `hikd`; no hardware is needed.
 - `main` is protected: open a pull request from your fork or branch. It is merged after the tests pass and the maintainer approves it. / Nhánh `main` được khoá: hãy mở pull request, test đạt và được duyệt thì mới gộp.
